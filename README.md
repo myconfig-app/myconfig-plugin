@@ -13,13 +13,15 @@ the conversation.
   app makes a random one (`myconfig gen`). Only encrypted tokens go into the file.
 - Moves values to another key, and works with the MyConfig app's library.
 
-Every request that opens, creates or changes values is approved by you in the MyConfig app (with Touch ID).
+Every request that opens, creates or changes values is approved by you in the MyConfig app, in a
+small window under its menu bar icon.
 
 ## Prerequisites
 
 The MyConfig app and the `myconfig` command line tool, 0.8.0 or later (macOS, Apple silicon).
 Organizing the library from the agent (`lib mkdir`, `lib mv`, `lib rename`, several items in one
-`lib rm`) needs 0.9.0 or later:
+`lib rm`) needs 0.9.0 or later, and creation times (`tokens --created`) and the new token format
+(`rekey --upgrade`) need 0.11.1 or later:
 
 ```bash
 brew tap myconfig-app/myconfig
@@ -27,7 +29,7 @@ brew trust --tap myconfig-app/myconfig
 brew install --cask myconfig        # the app, with the myconfig command line tool
 ```
 
-Then open MyConfig and turn on Settings > Security > **Accept command-line requests**.
+Then open MyConfig and turn on Settings > Command-line tool > **Accept command-line requests**.
 Check the connection with `myconfig status`.
 
 ## Install
@@ -89,12 +91,13 @@ Gemini CLI)가 다룰 수 있게 하는 스킬입니다. 서비스 실행, 평�
 - 평문 비밀값을 찾아 그 자리에서 암호화하고, 커밋 전에 검사합니다.
 - 비밀값을 대화로 묻지 않습니다. 값은 MyConfig 앱 입력 창에 직접 넣고(`myconfig ask`), 새 값은 앱이
   만듭니다(`myconfig gen`). 파일에는 암호화된 토큰만 들어갑니다.
-- 값을 푸는 요청, 새로 만들거나 바꾸는 요청은 모두 MyConfig 앱에서 승인합니다(Touch ID).
+- 값을 푸는 요청, 새로 만들거나 바꾸는 요청은 모두 MyConfig 앱의 메뉴 막대 아이콘 아래 작은 창에서 승인합니다.
 
 ### 준비
 
 MyConfig 앱과 `myconfig` 명령줄 도구 0.8.0 이상(macOS, Apple silicon). 에이전트가 라이브러리를 정리하는 명령
-(`lib mkdir`, `lib mv`, `lib rename`, 여러 항목 `lib rm`)은 0.9.0 이상:
+(`lib mkdir`, `lib mv`, `lib rename`, 여러 항목 `lib rm`)은 0.9.0 이상, 만든 시각(`tokens --created`)과
+새 토큰 형식(`rekey --upgrade`)은 0.11.1 이상:
 
 ```bash
 brew tap myconfig-app/myconfig
@@ -102,7 +105,7 @@ brew trust --tap myconfig-app/myconfig
 brew install --cask myconfig        # 앱과 myconfig 명령줄 도구
 ```
 
-MyConfig를 열고 설정 > 보안 > **명령줄 도구 요청 받기**를 켭니다. `myconfig status`로 연결을 확인합니다.
+MyConfig를 열고 설정 > 명령줄 도구 > **명령줄 도구 요청 받기**를 켭니다. `myconfig status`로 연결을 확인합니다.
 
 ### 설치
 

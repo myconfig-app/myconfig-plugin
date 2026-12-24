@@ -5,9 +5,9 @@ MyConfig CLI(`myconfig`)를 위한 AI 코딩 도구 플러그인(Claude Code·Co
 
 ## 원본은 비공개 저장소
 
-플러그인 파일의 원본은 비공개 저장소 `my-configs/myconfig-flutter`의 `plugins/myconfig/`입니다
-(로컬 `../../myconfig/myconfig-flutter/plugins/myconfig/`, 설계 `docs/cli.md` 6장).
-**아래 파일은 여기서 고치지 않고 원본을 고친 뒤 복사합니다.** 원본 쪽 테스트(`skill_sync_test.dart`)가 스킬의
+플러그인 파일의 원본은 비공개 저장소 `my-configs/myconfig-app`의 `plugins/myconfig/`입니다
+(로컬 `../../myconfig/myconfig-app/plugins/myconfig/`, 설계 `docs/cli.md` 6장).
+**아래 파일은 여기서 고치지 않고 원본을 고친 뒤 복사합니다.** 원본 쪽 테스트(`crates/myconfig-cli/tests/schema.rs`)가 스킬의
 명령·옵션이 실제 CLI에 있는지 검사하기 때문입니다.
 
 | 원본에서 복사 | 이 저장소에만 있음 |

@@ -1,13 +1,13 @@
 ---
 name: myconfig
-description: Work with config files that contain MyConfig tokens (`mycfg:e:1:…:end`, `mycfg:p:1:…:end`) using the myconfig CLI. Use when running a service or tests that need those values, when a config file or .env needs a secret value (new or from the user), when a plaintext secret should be encrypted, when tokens should move to another key, before committing config changes, when organizing the MyConfig app's library (adding files, making, moving, renaming or removing folders), or when the user mentions MyConfig, myconfig run, the MyConfig library, or encrypted values in .env/YAML/properties/JSON files.
+description: Work with config files that contain MyConfig tokens (`mycfg:e:…:end`, `mycfg:p:…:end`) using the myconfig CLI. Use when running a service or tests that need those values, when a config file or .env needs a secret value (new or from the user), when a plaintext secret should be encrypted, when tokens should move to another key, before committing config changes, when organizing the MyConfig app's library (adding files, making, moving, renaming or removing folders), or when the user mentions MyConfig, myconfig run, the MyConfig library, or encrypted values in .env/YAML/properties/JSON files.
 ---
 
 # MyConfig CLI
 
 MyConfig keeps secret values inside config files as tokens. The file stays readable and
 committable; only the values are encrypted. The `myconfig` CLI decrypts them at the moment
-they are needed, with keys from the MyConfig app (Touch ID approval), a CI key, or a password.
+they are needed, with keys from the MyConfig app (the user approves there), a CI key, or a password.
 It can also ask the running app to create, collect and re-encrypt values, so you can set up
 config files without ever seeing a secret.
 
@@ -24,7 +24,8 @@ Each item names the commands and the section below with the details.
   → *Run a program with decrypted values*
 - **Find secrets that were left in plaintext** (`myconfig check`). Scans files and folders for
   secret-looking keys whose value is not a token and prints file, line and column, never the
-  value. Works without the app; exit code 1 when something is found, so it fits scripts and CI.
+  value. Works without the app; exit code 1 when something is found or a file could not be
+  checked, so it fits scripts and CI.
   → *Find and encrypt plaintext secrets*
 - **Encrypt them in place** (`myconfig encrypt --in-place`): one key by name (`DB_PASSWORD`,
   `spring.datasource.password`), a value at a line:column where there is no key name (Markdown
@@ -47,7 +48,8 @@ Each item names the commands and the section below with the details.
   → *Move tokens to another key*
 - **See where the tokens are and check syntax, without the app** (`myconfig tokens`,
   `myconfig lint`): file:line:column, key name and key ID of each token; syntax errors with the
-  app's rules. → *Inspect files without the app*
+  app's rules. `tokens --created` adds when each value was made (needs a key or the app; never
+  values). → *Inspect files without the app*
 - **Guard commits** (`myconfig check --staged`, also as a git pre-commit hook) so plaintext
   secrets in staged config changes are caught before they are committed. → *Before committing*
 - **Organize the MyConfig app's library** (`myconfig lib ls`, `lib add`, `lib mkdir`, `lib mv`,
@@ -61,7 +63,7 @@ Each item names the commands and the section below with the details.
   option as JSON. → *Status, keys and the vault*
 
 What you do **not** do: read decrypted values (`decrypt`, `export`), type or ask for passwords
-and secrets in the chat, or approve requests. The user approves in the app (Touch ID); password
+and secrets in the chat, or approve requests. The user approves in the app with a click; password
 tokens (`mycfg:p:`) are opened by the user running the command themselves. See *Rules*.
 
 **Anything printed into this conversation is sent to the model provider.** Never let a
@@ -91,12 +93,14 @@ decrypted value reach the conversation. The rules below exist for that.
    `myconfig lint` for syntax).
 7. **Key and file names are information too.** Run `myconfig keys list` or `myconfig lib ls` only
    when the task needs it (the app asks the user once before showing the library).
-8. **Approvals happen in the app.** The MyConfig app shows an approval dialog (and Touch ID) for
-   requests that open, create or change values. If a command waits, tell the user to look at the
-   MyConfig app. When the user picks "Allow 15 minutes", later requests from the same AI session
-   (library changes, `encrypt`, `set`, `gen`, `rekey`, and the exact same `run` command line with
-   already approved values) go through without a dialog; `lib key`, printing values and a changed
-   `run` command always ask. Do not ask the user to allow a session; it is their choice.
+8. **Approvals happen in the app.** The MyConfig app shows an approval window under its menu bar
+   icon for requests that open, create or change values, and the user approves it with a click
+   (Touch ID or the Mac password only when the vault has to be unlocked, or when the click did not
+   come from a person). If a command waits, tell the user to look at the MyConfig app. When the
+   user picks "Allow 15 minutes", later requests from the same AI session (library changes,
+   `encrypt`, `set`, `gen`, `rekey --upgrade`, and the exact same `run` command line with already
+   approved values) go through without a dialog; `rekey` to another key, `lib key`, printing
+   values and a changed `run` command always ask. Do not ask the user to allow a session; it is their choice.
 
 ## Run a program with decrypted values
 
@@ -121,14 +125,16 @@ myconfig run --env .env --env .env.local --spring application.yaml -- ./gradlew 
 ```
 
 - `run` returns the child's exit code.
-- Options: `--all-keys` (also keys without tokens), `--unresolved=empty|abort` (default abort),
+- Options: `--all-keys` (also keys without tokens; warns when a plain value sets `PATH`, `DYLD_*`
+  or `LD_*`), `--unresolved=empty|abort` (default abort),
   `--env-key-sep __`.
 - In CI, `--key-file` (or `MYCONFIG_KEY`) with `--no-agent` opens that key's tokens without the app.
 
 ## Find and encrypt plaintext secrets
 
 ```bash
-# Find candidates (secret-looking names whose value is not a token). Exit code 1 if found.
+# Find candidates (secret-looking names whose value is not a token). Exit code 1 if found,
+# or if a file could not be checked (unreadable, too large): stderr says so; narrow the paths.
 myconfig check
 myconfig check config/ .env --json
 
@@ -176,7 +182,7 @@ some-command-that-prints-the-secret | myconfig set .env --key DB_PASSWORD --stdi
 ## Move tokens to another key
 
 ```bash
-# Re-encrypt the key tokens in these files with prod (one approval with Touch ID)
+# Re-encrypt the key tokens in these files with prod (one approval in the app, every time)
 myconfig rekey .env config/application.yaml --to prod
 
 # Only tokens of one key
@@ -186,11 +192,16 @@ myconfig rekey .env --to prod --from dev
 Values never leave the app. Password tokens and tokens the vault cannot open stay as they are.
 Find the key labels with `myconfig keys list` (only when the user asks for a key change).
 
+`myconfig rekey <files> --upgrade` changes old-format tokens (`mycfg:e:1:`, `mycfg:p:1:`) to the new
+format with the same key and value. Only when the user asks: MyConfig app and CLI 0.11.0 or earlier
+(on teammates' machines, in CI) cannot open the new format, and the creation time becomes now.
+
 ## Inspect files without the app
 
 ```bash
 myconfig tokens .env config/           # where the tokens are: file:line:column, key, kid; no values
 myconfig tokens --json config/
+myconfig tokens --created .env        # also when each value was made (opens tokens: CI key, or one app approval; no values)
 myconfig lint config/                  # syntax check with the app's rules (exit 1 on errors)
 myconfig lint --json .env
 ```
@@ -233,7 +244,7 @@ myconfig open .env                     # show the file to the user in the app (n
   library cannot change that way (a linked folder in the way, the name is already there, a folder
   into itself, the same file already there), the command changes nothing and exits with 1; the
   message names the place. Files in one folder may share a name.
-- `lib add`, `lib mkdir`, `lib mv`, `lib rename`, `lib rm` and `lib key` ask for approval with Touch ID
+- `lib add`, `lib mkdir`, `lib mv`, `lib rename`, `lib rm` and `lib key` ask for approval in the app
   (`lib key` every time; the others not again during a session the user allowed).
 
 Files with the same name in several places (each module's `application.yaml`): give each one a
@@ -275,7 +286,7 @@ myconfig schema --json     # commands and options
 | Code | Meaning | What to do |
 |---|---|---|
 | 0 | OK | |
-| 1 | Failed (unknown key or library item, file error, `check` found candidates, `lint` found errors, unsaved changes in the app, the library cannot change that way) | Read the message on stderr |
+| 1 | Failed (unknown key or library item, file error, `check` found candidates or could not check a file, `lint` found errors, unsaved changes in the app, the library cannot change that way) | Read the message on stderr |
 | 2 | Usage error, or several library items match | Fix the command; use the item ID |
 | 3 | Approval or key needed (app not running, vault locked, denied, timed out, app too old, refused inside an AI agent) | Ask the user to open the MyConfig app, approve, update the app, or run the command themselves with `!` |
 | other | `run` returns the child command's exit code | |
@@ -283,7 +294,7 @@ myconfig schema --json     # commands and options
 ## When the app is not reachable
 
 `myconfig status` shows the connection. Ask the user to open MyConfig and turn on
-Settings > Security > "Accept command-line requests". Password tokens (`mycfg:p:`) can be
+Settings > Command-line tool > "Accept command-line requests". Password tokens (`mycfg:p:`) can be
 opened without the app by the user running the command with `--password-stdin`.
 
 `lib`, `gen`, `ask`, `rekey`, `lock` and `unlock` need MyConfig app 0.8.0 or later. `lib mkdir`,
